@@ -43,6 +43,7 @@ async function readEntries(
             .filter(Boolean),
           featured: Boolean(data.featured),
           draft: Boolean(data.draft),
+          unlisted: Boolean(data.unlisted),
           cover: data.cover,
         },
       });
@@ -104,6 +105,7 @@ export type Frontmatter = {
   tags?: string[];
   featured?: boolean;
   draft?: boolean;
+  unlisted?: boolean;
   cover?: string;
 };
 

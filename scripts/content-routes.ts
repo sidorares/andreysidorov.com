@@ -39,7 +39,7 @@ async function tagsFromDir(
     if (skipDrafts) {
       const raw = await fs.readFile(path.join(dir, file), "utf8");
       const { data } = matter(raw);
-      if (data.draft) continue;
+      if (data.draft || data.unlisted) continue;
     }
 
     const raw = await fs.readFile(path.join(dir, file), "utf8");

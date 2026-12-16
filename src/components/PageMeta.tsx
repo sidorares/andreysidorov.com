@@ -4,6 +4,8 @@ type PageMetaProps = {
   title: string;
   description?: string;
   path?: string;
+  /** Ask search engines not to index this page. */
+  noindex?: boolean;
 };
 
 function siteOrigin() {
@@ -19,12 +21,13 @@ function canonicalUrl(path: string) {
 }
 
 /** Document metadata (React 19 hoists these when rendering a full document). */
-export function PageMeta({ title, description, path = "" }: PageMetaProps) {
+export function PageMeta({ title, description, path = "", noindex = false }: PageMetaProps) {
   const fullTitle = title.includes("—") ? title : `${title} — Notes`;
   return (
     <>
       <title>{fullTitle}</title>
       {description && <meta name="description" content={description} />}
+      {noindex && <meta name="robots" content="noindex" />}
       <link rel="canonical" href={canonicalUrl(path)} />
       <meta property="og:title" content={fullTitle} />
       {description && <meta property="og:description" content={description} />}
