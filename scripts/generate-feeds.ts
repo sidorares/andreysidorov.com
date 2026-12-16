@@ -16,7 +16,7 @@ export async function generateFeeds() {
         files.map(async (file) => {
           const raw = await fs.readFile(path.join(postsDir, file), "utf8");
           const { data } = matter(raw);
-          if (data.draft) return null;
+          if (data.draft || data.unlisted) return null;
           const slug = file.replace(/\.mdx?$/, "").replace(/^\d{4}-\d{2}-\d{2}-/, "");
           return {
             slug,

@@ -19,12 +19,18 @@ date: 2026-05-01
 tags: [tag-one, tag-two]
 featured: false
 draft: false
+unlisted: false
 ---
 
 Words go here. You can also use components:
 
 <Callout type="tip">Like this.</Callout>
 ```
+
+- `draft: true` — the post is not built at all; its URL shows the 404 page.
+- `unlisted: true` — the post is built at its normal `/blog/<slug>` URL, but left out of
+  the home page, blog index, tag pages, previous/next links, RSS and sitemap, and marked
+  `noindex`. It is not private: anyone with the link can read it.
 
 Push to `main` — the Action builds and deploys.
 

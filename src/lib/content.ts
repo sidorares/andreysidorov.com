@@ -79,7 +79,8 @@ let aboutCache: Promise<LoadedAbout | null> | undefined;
 /** undefined = not loaded yet; null = no about.mdx */
 let aboutResolved: LoadedAbout | null | undefined;
 
-export const posts: PostMeta[] = postEntries;
+/** Posts shown in indexes. Unlisted posts are only reachable by direct link, via getPostMeta. */
+export const posts: PostMeta[] = postEntries.filter((p) => !p.frontmatter.unlisted);
 export const projects: ProjectMeta[] = projectEntries;
 
 export const allTags = Array.from(
@@ -87,7 +88,7 @@ export const allTags = Array.from(
 ).sort();
 
 export function getPostMeta(slug: string) {
-  return posts.find((p) => p.slug === slug);
+  return postEntries.find((p) => p.slug === slug);
 }
 
 export function getProjectMeta(slug: string) {

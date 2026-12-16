@@ -72,7 +72,7 @@ async function collectTaggedCopies(rootDir: string): Promise<TaggedCopy[]> {
     if (!/\.mdx?$/.test(file)) continue;
     const raw = await fs.readFile(path.join(postsDir, file), "utf8");
     const { data } = matter(raw);
-    if (data.draft) continue;
+    if (data.draft || data.unlisted) continue;
 
     const slug = slugFromFilename(file);
     const tags = Array.isArray(data.tags) ? data.tags : [];

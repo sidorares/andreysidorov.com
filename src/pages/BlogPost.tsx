@@ -110,6 +110,7 @@ export default function BlogPost() {
         title={meta.frontmatter.title}
         description={meta.frontmatter.description}
         path={`/blog/${slug}`}
+        noindex={meta.frontmatter.unlisted}
       />
       {ready !== undefined ? (
         ready ? (

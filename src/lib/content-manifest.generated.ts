@@ -7,6 +7,7 @@ export type Frontmatter = {
   tags?: string[];
   featured?: boolean;
   draft?: boolean;
+  unlisted?: boolean;
   cover?: string;
 };
 
@@ -36,7 +37,8 @@ export const postEntries: PostEntry[] = [
         "tooling"
       ],
       "featured": true,
-      "draft": false
+      "draft": false,
+      "unlisted": false
     }
   },
   {
@@ -50,7 +52,8 @@ export const postEntries: PostEntry[] = [
         "intro"
       ],
       "featured": true,
-      "draft": false
+      "draft": false,
+      "unlisted": false
     }
   }
 ];
