@@ -32,6 +32,40 @@ html.dark {
     --secondary: 0 0% 12%;
   }
 }
+/* ```!mermaid diagrams: ondine SVG (scripts/remark-runnable-fences.ts) paints
+   through these, so one prerendered SVG serves both schemes. */
+.mermaid-host {
+  --ondine-fg: #0f0f0f;
+  --ondine-bg: transparent;
+  --ondine-muted: #525252;
+  --ondine-line: #0f0f0f;
+  --ondine-surface: #f9f8f6;
+  --ondine-surface-alt: #ebe8e2;
+  --ondine-border: #5c5752;
+  --ondine-accent: #0f0f0f;
+  --ondine-stroke: 1px;
+  --ondine-font: "JetBrains Mono", "JetBrains Mono fallback", ui-monospace, monospace;
+}
+html.dark .mermaid-host {
+  --ondine-fg: #ebe6de;
+  --ondine-muted: #a8a8a8;
+  --ondine-line: #ebe6de;
+  --ondine-surface: #121212;
+  --ondine-surface-alt: #262626;
+  --ondine-border: #a39e96;
+  --ondine-accent: #ebe6de;
+}
+@media (prefers-color-scheme: dark) {
+  html:not(.light) .mermaid-host {
+    --ondine-fg: #ebe6de;
+    --ondine-muted: #a8a8a8;
+    --ondine-line: #ebe6de;
+    --ondine-surface: #121212;
+    --ondine-surface-alt: #262626;
+    --ondine-border: #a39e96;
+    --ondine-accent: #ebe6de;
+  }
+}
 /* Tailwind preflight + --tw-* vars: src/critical-preflight.css (regenerate after tailwind upgrades) */
 html {
   scroll-behavior: smooth;
