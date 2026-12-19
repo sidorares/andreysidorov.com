@@ -1,5 +1,6 @@
 import { hydrateRoot } from "react-dom/client";
 import App from "./App.tsx";
+import { installVideoAnalytics } from "./lib/video-analytics";
 
 /** Full Tailwind bundle (deferred via index.html link). */
 function findAppStylesheetLink(): HTMLLinkElement | null {
@@ -50,6 +51,7 @@ function whenDeferredStylesReady(): Promise<void> {
 }
 
 function boot() {
+  installVideoAnalytics();
   whenDeferredStylesReady().then(() => {
     hydrateRoot(document.getElementById("root")!, <App />);
   });
