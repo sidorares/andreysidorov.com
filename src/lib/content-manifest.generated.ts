@@ -27,6 +27,23 @@ export type ProjectEntry = { slug: string; frontmatter: ProjectFrontmatter };
 
 export const postEntries: PostEntry[] = [
   {
+    "slug": "introducing-react-x11",
+    "frontmatter": {
+      "title": "Introducing react-x11, a desktop UI toolkit",
+      "description": "A React renderer whose host is a display server, not a document: what it does, how it works, and how a 2015 prototype became a desktop UI toolkit.",
+      "date": "2026-12-19T00:00:00.000Z",
+      "tags": [
+        "react",
+        "x11",
+        "javascript",
+        "desktop"
+      ],
+      "featured": false,
+      "draft": false,
+      "unlisted": false
+    }
+  },
+  {
     "slug": "on-static-sites",
     "frontmatter": {
       "title": "On building a static site you actually want to write in",
@@ -38,7 +55,7 @@ export const postEntries: PostEntry[] = [
       ],
       "featured": true,
       "draft": false,
-      "unlisted": false
+      "unlisted": true
     }
   },
   {
@@ -53,41 +70,27 @@ export const postEntries: PostEntry[] = [
       ],
       "featured": true,
       "draft": false,
-      "unlisted": false
+      "unlisted": true
     }
   }
 ];
 
 export const projectEntries: ProjectEntry[] = [
   {
-    "slug": "notes-engine",
+    "slug": "react-x11",
     "frontmatter": {
-      "title": "Notes Engine",
-      "summary": "The static site generator powering this blog. MDX + Vite + GitHub Actions.",
+      "title": "react-x11",
+      "summary": "A React renderer and desktop UI toolkit: native windows on X11, macOS, Windows and Wayland, with no DOM and no browser engine.",
       "tech": [
-        "vite",
-        "mdx",
-        "shiki",
-        "react"
+        "react",
+        "x11",
+        "javascript",
+        "desktop"
       ],
+      "repo": "https://github.com/sidorares/react-x11",
+      "url": "https://sidorares.github.io/react-x11/",
       "featured": true,
-      "date": "2026-03-15T00:00:00.000Z"
-    }
-  },
-  {
-    "slug": "pixel-pal",
-    "frontmatter": {
-      "title": "Pixel Pal",
-      "summary": "A tiny pixel-art editor that runs entirely in the browser, with palette presets and PNG export.",
-      "tech": [
-        "typescript",
-        "canvas",
-        "vite"
-      ],
-      "repo": "https://github.com/example/pixel-pal",
-      "url": "https://example.com/pixel-pal",
-      "featured": true,
-      "date": "2026-02-10T00:00:00.000Z"
+      "date": "2015-11-11T00:00:00.000Z"
     }
   }
 ];

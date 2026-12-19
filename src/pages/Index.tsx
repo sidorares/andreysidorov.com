@@ -36,6 +36,8 @@ export default function Home() {
         </div>
       </section>
 
+      {list.length > 0 && (
+      <>
       <hr className="divider-dotted" />
 
       <section>
@@ -55,11 +57,10 @@ export default function Home() {
               />
             </li>
           ))}
-          {list.length === 0 && (
-            <li className="col-span-full py-5 text-sm text-muted-foreground">No posts yet — drop an MDX file in <code>content/posts/</code>.</li>
-          )}
         </ul>
       </section>
+      </>
+      )}
 
       <hr className="divider-dotted" />
 

@@ -14,7 +14,11 @@ export default function BlogIndex() {
       <div className="site-container py-16">
       <p className="mono-label mb-3">// the blog</p>
       <h1 className="font-serif text-4xl mb-2">Writing</h1>
-      <p className="text-muted-foreground mb-8">{posts.length} posts and counting.</p>
+      <p className="text-muted-foreground mb-8">
+        {posts.length > 0
+          ? `${posts.length} ${posts.length === 1 ? "post" : "posts"} and counting.`
+          : "Nothing published yet."}
+      </p>
 
       {allTags.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 mb-10">
@@ -53,7 +57,7 @@ export default function BlogIndex() {
             />
           </li>
         ))}
-        {filtered.length === 0 && (
+        {posts.length > 0 && filtered.length === 0 && (
           <li className="py-6 text-sm text-muted-foreground">Nothing matches that tag yet.</li>
         )}
       </ul>

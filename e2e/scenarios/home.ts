@@ -19,7 +19,7 @@ export default async function ({ page, baseURL }: ScenarioContext) {
   await goHome(page, baseURL);
 
   await page
-    .getByRole("link", { name: "Notes Engine" })
+    .getByRole("link", { name: "react-x11" })
     .first()
     .click();
   await waitForApp(page);

@@ -1,9 +1,10 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import matter from "gray-matter";
+import { siteConfig } from "../src/site.config";
 
-const SITE_URL = process.env.SITE_URL || "https://example.com";
-const SITE_NAME = "Developer Blog";
+const SITE_URL = process.env.SITE_URL || siteConfig.url;
+const SITE_NAME = siteConfig.name;
 
 export async function generateFeeds() {
   try {
@@ -49,7 +50,7 @@ export async function generateFeeds() {
 <rss version="2.0"><channel>
   <title>${escape(SITE_NAME)}</title>
   <link>${SITE_URL}</link>
-  <description>Notes &amp; experiments</description>
+  <description>${escape(siteConfig.tagline)}</description>
 ${rssItems}
 </channel></rss>`;
     await fs.writeFile(path.join(distDir, "rss.xml"), rss);
@@ -90,3 +91,5 @@ function escape(s: string) {
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]!)
   );
 }
+
+await generateFeeds();

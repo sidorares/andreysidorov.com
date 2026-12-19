@@ -11,8 +11,7 @@ const PAGES = [
   "/blog/2026-04-25-on-static-sites",
   "/blog/2026-04-20-hello-world",
   "/projects",
-  "/projects/notes-engine",
-  "/projects/pixel-pal",
+  "/projects/react-x11",
   "/about",
   "/nope-404",
 ];
