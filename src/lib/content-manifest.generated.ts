@@ -22,7 +22,7 @@ export type ProjectFrontmatter = {
   date?: string;
 };
 
-export type PostEntry = { slug: string; frontmatter: Frontmatter };
+export type PostEntry = { slug: string; frontmatter: Frontmatter; readingTime: number };
 export type ProjectEntry = { slug: string; frontmatter: ProjectFrontmatter };
 
 export const postEntries: PostEntry[] = [
@@ -41,7 +41,8 @@ export const postEntries: PostEntry[] = [
       "featured": false,
       "draft": false,
       "unlisted": false
-    }
+    },
+    "readingTime": 16
   },
   {
     "slug": "on-static-sites",
@@ -56,7 +57,8 @@ export const postEntries: PostEntry[] = [
       "featured": true,
       "draft": false,
       "unlisted": true
-    }
+    },
+    "readingTime": 1
   },
   {
     "slug": "hello-world",
@@ -71,7 +73,8 @@ export const postEntries: PostEntry[] = [
       "featured": true,
       "draft": false,
       "unlisted": true
-    }
+    },
+    "readingTime": 1
   }
 ];
 

@@ -2,9 +2,17 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import matter from "gray-matter";
+import { createProcessor } from "@mdx-js/mdx";
+import remarkFrontmatter from "remark-frontmatter";
+import remarkGfm from "remark-gfm";
+import { readingTimeOf } from "./remark-extract-toc";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outPath = path.join(root, "src", "lib", "content-manifest.generated.ts");
+
+// Parsed the way vite.config.ts parses posts, so the lists show the same
+// reading time as the post's own header (remark-extract-toc).
+const mdx = createProcessor({ remarkPlugins: [remarkFrontmatter, remarkGfm] });
 
 function slugFromFilename(file: string) {
   return file.replace(/\.mdx?$/, "").replace(/^\d{4}-\d{2}-\d{2}-/, "");
@@ -46,6 +54,7 @@ async function readEntries(
           unlisted: Boolean(data.unlisted),
           cover: data.cover,
         },
+        readingTime: readingTimeOf(mdx.parse(raw)),
       });
     } else {
       entries.push({
@@ -120,7 +129,7 @@ export type ProjectFrontmatter = {
   date?: string;
 };
 
-export type PostEntry = { slug: string; frontmatter: Frontmatter };
+export type PostEntry = { slug: string; frontmatter: Frontmatter; readingTime: number };
 export type ProjectEntry = { slug: string; frontmatter: ProjectFrontmatter };
 
 export const postEntries: PostEntry[] = ${JSON.stringify(posts, null, 2)};

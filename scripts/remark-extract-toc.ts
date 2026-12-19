@@ -1,29 +1,35 @@
 import { visit } from "unist-util-visit";
 import { toString } from "mdast-util-to-string";
 import GithubSlugger from "github-slugger";
+import type { Root, Text } from "mdast";
 
 /**
  * Extract h2/h3 headings into the MDX module's exported `toc` array, plus a
  * `readingTime` (minutes, rounded up).
  */
+/** Minutes to read a parsed MDX tree: its text words at 220 a minute, rounded up. */
+export function readingTimeOf(tree: Root): number {
+  let words = 0;
+  visit(tree, "text", (node: Text) => {
+    words += node.value.trim().split(/\s+/).filter(Boolean).length;
+  });
+  return Math.max(1, Math.ceil(words / 220));
+}
+
 export function remarkExtractToc() {
   return (tree: any) => {
     const slugger = new GithubSlugger();
     const toc: Array<{ depth: number; text: string; id: string }> = [];
-    let words = 0;
 
-    visit(tree, (node: any) => {
-      if (node.type === "heading" && (node.depth === 2 || node.depth === 3)) {
+    visit(tree, "heading", (node: any) => {
+      if (node.depth === 2 || node.depth === 3) {
         const text = toString(node);
         const id = slugger.slug(text);
         toc.push({ depth: node.depth, text, id });
       }
-      if (node.type === "text" && typeof node.value === "string") {
-        words += node.value.trim().split(/\s+/).filter(Boolean).length;
-      }
     });
 
-    const readingTime = Math.max(1, Math.ceil(words / 220));
+    const readingTime = readingTimeOf(tree);
 
     // Inject `export const toc = [...]; export const readingTime = N;`
     tree.children.unshift({
