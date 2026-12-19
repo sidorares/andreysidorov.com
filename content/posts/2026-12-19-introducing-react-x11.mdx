@@ -1,0 +1,553 @@
+---
+title: "Introducing react-x11, a desktop UI toolkit"
+description: "A React renderer whose host is a display server, not a document: what it does, how it works, and how a 2015 prototype became a desktop UI toolkit."
+date: 2026-12-19
+tags: [react, x11, javascript, desktop]
+---
+
+
+In 2026 [everyone](https://github.com/zed-industries/gpui)
+[seems](https://github.com/anomalyco/rune)
+[to be](https://github.com/egoist/mygo)
+[building](https://github.com/iced-rs/iced)
+[their own UI toolkit](https://github.com/linebender/xilem) and
+[porting](https://www.infoq.com/news/2026/11/discord-rust-rewrite-gpui-zed/)
+[their](https://opencode.ai/changelog/v2.6.0#v2.6.0)
+[apps](https://shopify.engineering/back-to-native)
+[to it](https://gitvolt.com/), and I'm no exception.
+
+About fifteen years ago I had a thought: I like writing network clients, and
+X11 does everything over the network, so I could write a UI toolkit in pure
+Node.js, with no native dependencies, just byStyling talking to the X server. A few
+weeks later I had
+[my first window on the screen](https://github.com/sidorares/node-x11/tree/14592502c0aeed30446d4d5617852e70ba29df4c).
+Over time [node-x11](https://github.com/sidorares/node-x11) grew to cover most
+of the core X11 protocol, and then most of the X11 extensions.
+
+Four years later, in March 2015, a [MelbJS talk](https://speakerdeck.com/justinmorris/things-i-learned-messing-around-with-react-canvas) about
+React Canvas
+got me thinking. Flipboard had just
+[released React Canvas](https://news.ycombinator.com/item?id=9029159), a
+[React renderer](https://github.com/flipboard/react-canvas) that draws to
+`<canvas>` instead of the DOM, and React looked like the right abstraction,
+and the right developer experience, for my X11 library. That November I
+started hacking on react-x11.
+
+The [first version](https://github.com/sidorares/react-x11/tree/8b7ceef0c34bef8f67aebce2492d421681d7d0ec)
+was very naive. In April 2017 I
+[moved it to React's new Fiber reconciler](https://github.com/sidorares/react-x11/pull/5),
+and it got as far as a README gif:
+
+<figure className="my-8">
+  <img
+    src="https://cloud.githubusercontent.com/assets/173025/24536323/6af97598-1625-11e7-88d4-74f429b7f470.gif"
+    width="1524"
+    height="894"
+    loading="lazy"
+    alt="An X11 window with a blue box labelled World, a terminal below it printing the renderer's debug log, and React DevTools showing the tree."
+    className="w-full h-auto rounded-md border border-border"
+  />
+  <figcaption className="mt-2 text-sm text-muted-foreground text-center font-mono">
+    react-x11 in April 2017: one window, one blue box, and a lot of debug output.
+  </figcaption>
+</figure>
+
+Then I got stuck on [issue #4](https://github.com/sidorares/react-x11/issues/4).
+In the browser you create an element first and attach it to the document
+later, and React builds children before their parents. In X11 you can't create
+a window without its parent. I asked the React team, got no answer, got
+distracted by other projects, and react-x11 sat still for the next nine years.
+
+Fast forward to July 2026:
+[one pull request](https://github.com/sidorares/react-x11/pull/21) moved window
+creation into the commit phase, top-down, and closed issue #4. Today react-x11 runs on four backends: the original X11,
+macOS, Windows and Wayland. The X11 backend is still pure JavaScript, with no
+compiled modules in its dependency tree.
+
+## Meet react-x11
+
+<figure className="my-8">
+  <video
+    controls
+    playsInline
+    preload="metadata"
+    width="1920"
+    height="1080"
+    className="w-full rounded-md border border-border"
+    src="https://media.andreysidorov.com/2026/react-x11-intro.mp4"
+  />
+  <figcaption className="mt-2 text-sm text-muted-foreground text-center font-mono">
+    A “Coffees” counter built from scratch with react-x11 dev on Ubuntu, one hot-reloaded save at a time. The count survives every save, even a typo.
+  </figcaption>
+</figure>
+
+
+```jsx
+import { createRoot } from "react-x11";
+
+function App() {
+  return (
+    <window title="react-x11" width={320} height={200}>
+      <box style={{ flexGrow: 1, justifyContent: "center", alignItems: "center" }}>
+        <text style={{ fontSize: 24 }}>Hello, X11!</text>
+      </box>
+    </window>
+  );
+}
+
+const root = await createRoot();
+root.render(<App />);
+```
+
+
+### Host elements
+
+`<window>`, `<popup>`, `<box>`, `<text>`, `<textinput>`, `<textarea>`,
+`<image>`, `<canvas>` (with draw lists and `mono` icon caching), `<svg>`,
+`<video>`, `<audio>`, `<glarea>` (a GL surface inside the layout) and
+`<foreign>` (another app's window, embedded; X11 only). There is also
+`<Frame>`, which runs a pane of your app in its own process.
+
+### Components out of the box
+
+- **Controls**: `Button`, `Checkbox`, `Radio`/`RadioGroup`, `Switch`, `Slider`,
+  `ProgressBar`, `PasswordInput`
+- **Choosing and navigating**: `Select`, `Tabs`, `MenuBar`, `ContextMenu`
+  (with safe-polygon submenu hover), `Tooltip`
+- **Structure**: `Dialog`, `FileDialog`, `Table`, `SplitPane`
+- **Building blocks**: `Icon` (a small set of affordance glyphs, not nouns),
+  `ThemeProvider`/`useTheme`, `useAnchor` for popup placement,
+  `useDragSource`/`useDropTarget`
+- Every control has distinct hover, press and focus states. The press state
+  draws on mousedown, so a control always reacts the moment you click.
+
+
+## More than just your app UI state on the screen
+
+Desktop apps live in a desktop ecosystem, and a good UI toolkit's job is more
+than "draw nice graphics on the screen and route input events". On top of
+that, your app might need to:
+
+- **[Talk to screen readers](https://sidorares.github.io/react-x11/docs/reference/accessibility)**: a role, a name and a state
+  for every control, and announcements when something changes. On X11,
+  react-x11 publishes its tree to
+  [AT-SPI2](https://wiki.freedesktop.org/Accessibility/AT-SPI2/) over D-Bus,
+  the same interface GTK and Qt apps register through, so Orca reads it like
+  any other app. On Windows the same tree goes to
+  [UI Automation](https://learn.microsoft.com/en-us/windows/win32/winauto/entry-uiauto-win32),
+  the Windows accessibility API. The macOS backend has no VoiceOver bridge
+  yet; `role` and `aria-*` already live on the shared node tree, ready for an
+  `NSAccessibility` bridge to read.
+- **Exchange data with other apps**: the [clipboard](https://sidorares.github.io/react-x11/docs/reference/clipboard) in several
+  formats, [drag and drop](https://sidorares.github.io/react-x11/docs/reference/drag-and-drop), and
+  [deep links](https://sidorares.github.io/react-x11/docs/reference/uri-schemes) (`myapp://…`) that reach the copy already
+  running instead of starting a second one.
+- **Work with the shell**: a [global menu bar](https://sidorares.github.io/react-x11/docs/reference/globalmenu) on desktops that
+  have one, the app icon, a launcher badge, progress and attention, tray icons
+  and menus, [system notifications](https://sidorares.github.io/react-x11/docs/reference/notifications), recent documents and
+  jump lists.
+- **Use the system's own dialogs**: [file open and save](https://sidorares.github.io/react-x11/docs/reference/filedialog)
+  through the native panel or the desktop portal, so a sandboxed app gets
+  access and the user gets their usual folders.
+- **Follow the desktop's settings**: [light or dark](https://sidorares.github.io/react-x11/docs/reference/appearance), the accent
+  colour, high contrast, reduced motion, the [display scale](https://sidorares.github.io/react-x11/docs/reference/scale) of each
+  monitor, and the user's [language and conventions](https://sidorares.github.io/react-x11/docs/reference/system), right-to-left
+  included.
+- **Know the machine around it**: the [monitors, idle time and
+  keyboard state](https://sidorares.github.io/react-x11/docs/reference/system), and keeping the screen awake while a video plays.
+- **[Ask for permissions](https://sidorares.github.io/react-x11/docs/reference/permissions)**: camera, microphone and screen
+  capture.
+- **Start like a native app**: stop the launcher's busy cursor once the first
+  frame is drawn, open on the workspace it was launched from, and let password
+  managers find its password fields.
+
+react-x11 supports all of that: see
+[Desktop integration](https://sidorares.github.io/react-x11/docs/reference/desktop) in the docs.
+
+{/* Not in react-x11 yet, so left out of the list above (from the docs'
+  "What is not here" sections): printing; session lifecycle ("save now, we're
+  logging out"); input methods on X11 (needs XIM or an IBus/Fcitx client) and
+  on Cocoa. Input methods do work on win32 and Wayland. */}
+
+## Developer experience
+
+These days the code in an app is as likely to be changed by a coding agent as
+by a person, and I wanted react-x11's edit-and-run loop to be efficient for
+both. A person wants to see a change the moment they save. An agent can't see
+the screen at all: it needs the same answers as text, files and exit codes.
+Most of the tooling below serves one of them, and the best parts serve both.
+
+**One command to start.** `npm create react-x11` (the same as
+`react-x11 create <dir>`) writes a new app and installs its dependencies:
+
+```sh
+npm create react-x11 my-app
+cd my-app
+npx react-x11 dev App.tsx
+```
+
+Next to the code it writes the files an agent reads first: an `AGENTS.md`
+(this is react-x11, not react-dom; the rules that throw; where the docs are;
+how to check its own work), a `CLAUDE.md` that points Claude Code at it, and a
+`DESIGN.md` brief. The docs and type declarations ship inside the package, so
+an agent reads the pages for the version it has installed instead of guessing
+from React DOM habits. `--no-agents-md` leaves out `AGENTS.md` and
+`CLAUDE.md`.
+
+**Hot reload that keeps your state.** Under `react-x11 dev`, saving a file
+re-renders the changed components in place with
+[React Fast Refresh](https://reactnative.dev/docs/fast-refresh). State, open
+windows and the X connection all survive the edit. Node has no bundler to do
+the module swapping, so that half comes from
+[hot-module-replacement](https://github.com/sidorares/hot-module-replacement),
+a library I wrote in 2017 to bring webpack's `module.hot` API to Node. Its ESM
+hooks now rewrite static imports into live bindings and wire up
+`import.meta.hot`. This loop is for the person at the keyboard: when an agent
+is the one editing, you keep `dev` running and watch its changes land, while
+the agent checks its work with the tests below.
+
+**Errors written for whoever reads them.** Messages are in React terms, not
+X11 ones, and name the element and the component. A misspelled design token
+is reported with the valid names, and a compile error is one line. A person
+reads that as a hint; an agent reads it as the fix. Under `react-x11 dev` the
+error also opens in a window next to the app, and fixing it closes the window
+without remounting anything. StrictMode is on by default, so impure renders
+show up early whoever wrote them.
+
+**[React DevTools](https://sidorares.github.io/react-x11/docs/reference/devtools) and [click to component](https://sidorares.github.io/react-x11/docs/reference/click-to-component)**
+are the human side. The component tree, props, state and hooks work as they
+do in the browser, and hovering a component highlights it in the window.
+Alt+Click (Option+Click on macOS) on anything opens your editor at the JSX
+line that rendered it, which is the fastest way to find code you didn't
+write yourself.
+
+**[Testing](https://sidorares.github.io/react-x11/docs/reference/testing), which is also how an agent looks at the app.**
+`react-x11/test` is a Testing Library-style API that renders into an X server
+running inside the test process, so it needs no display and runs in CI or in
+an agent's sandbox. Input goes through the server, so focus, grabs and drags
+are real. You can assert on what a screen reader would hear, and `toPNG`
+writes the window to a picture:
+
+```jsx
+import { renderX11, toPNG, userEvent } from "react-x11/test";
+
+for (const colorScheme of ["light", "dark"]) {
+  const { ctx, window: win, getByRole, at } = await renderX11(<App />, {
+    a11y: true,
+    colorScheme,
+  });
+  await userEvent.tab();
+  expect(at.focused().utterance).toBe("Save, button");
+  await userEvent.click(getByRole("button", { name: "Save" }));
+  await toPNG(ctx, `shots/${colorScheme}.png`, { width: win.width, height: win.height });
+}
+```
+
+The generated `AGENTS.md` makes this the finish line: passing tests aren't
+enough, because a clipped label or a colour that ignores dark mode passes
+every test and is obvious in a picture. So the agent renders both schemes,
+opens the PNGs, fixes what looks wrong and renders again, usually two or three
+times, before it says it's done.
+
+## Styling
+
+If you've written CSS-in-JS, you already know most of it. There's one `style`
+prop with CSS names and units: flexbox and grid, `position: 'sticky'`, borders,
+gradients, blurred shadows, transitions, and inline `:hover`, `:focus` and
+`:active` blocks. `'$accent'` and other design tokens resolve against the
+nearest theme. With no theme at all, widgets follow the desktop's dark mode,
+accent colour and contrast settings. Logical edges (`paddingStart`,
+`marginEnd`) mirror the whole UI for right-to-left locales.
+
+A few things go further than inline styles in a browser.
+
+**Media queries ask the window, not the screen**, and container queries ask
+the box you're in, so the same card can lay itself out differently in a
+sidebar and in the main pane:
+
+```jsx
+const s = createStyles({
+  toolbar: { flexDirection: 'column', '@width >= 600': { flexDirection: 'row' } },
+  pane: { container: 'pane', overflow: 'scroll' },
+  card: { gap: 8, '@container pane width >= 400': { flexDirection: 'row' } },
+});
+```
+
+**`@supports` asks the display server.** A translucent, rounded menu only
+looks right when a compositor is running. Write the opaque design as the base
+and the enhancement in the block, and the menu picks the right one per window,
+even when the compositor is turned on or off while the app runs:
+
+```jsx
+menu: {
+  backgroundColor: '#1c1c22',
+  '@supports transparency': { backgroundColor: 'rgba(24, 24, 30, 0.86)', borderRadius: 14 },
+},
+```
+
+**Layouts are pluggable.** `masonry` and `equal-row` ship next to flexbox
+and grid, and `registerLayout` and `registerPosition` add your own. They run
+inside the layout pass, so there's no measuring in an effect and no frame
+drawn with the old arrangement:
+
+```jsx
+<box style={{ layout: { name: 'masonry', columnWidth: 220 }, gap: 12 }}>{notes}</box>
+<box style={{ layout: 'equal-row', gap: 8, justifyContent: 'flex-end' }}>
+  <Button>Cancel</Button>
+  <Button>Save changes</Button>
+</box>
+```
+
+**`:attention` is a hover that arrives early.** The renderer follows the
+pointer's direction and speed, and lights up the control it's heading for
+before it gets there. It's still an experiment, so for now its only
+documentation is [an example](https://github.com/sidorares/react-x11/blob/master/examples/attention.jsx):
+
+```jsx
+<box style={{ ':attention': { borderColor: '$accent' }, ':hover': { backgroundColor: '$accentHover' } }} />
+```
+
+All of this, and more, is in the [styling reference](https://sidorares.github.io/react-x11/docs/reference/styling).
+
+## Reusing the React ecosystem, and a components library
+
+While some of the React ecosystem [might still be usable](https://sidorares.github.io/react-x11/docs/reference/ecosystem), components that target the DOM or browser APIs need to be ported before they work with react-x11. To cover use cases more advanced than text, buttons, menus and selects, I added a [components library](https://github.com/sidorares/react-x11-components/) on top of the core. It includes:
+ - Vector tile maps (OSM, Google Maps) and 3D tile maps.
+ - [React Three Fiber](https://r3f.docs.pmnd.rs/getting-started/introduction) compatible scene graph components
+ - `<Flow />` component, a [React Flow](https://reactflow.dev/) clone
+ - Streaming markdown with MDX, TeX and Mermaid support.
+ - Code editor
+ - Virtualized Tree and Table components
+ - Rich text / WYSIWYG component.
+ - Terminal and "terminal output".
+ - Chart components
+ - PDF renderer
+ - [QML](https://doc.qt.io/qt-6/qtqml-index.html) renderer.
+ - Full HTML renderer passing 100% of the [Interop 2026 tests](https://wpt.fyi/interop-2026?stable) (built from scratch for react-x11, not a WebKit wrapper).
+ - [AgentChat](https://github.com/windowkit/agent-chat) - UI for `claude -p --input-format stream-json --output-format stream-json` and other agent protocols.
+
+A demo of the components, recorded live from the window (you can try [this demo on your computer](https://github.com/sidorares/react-melbourne-oct-2026/tree/main/demo)):
+
+<figure className="my-8">
+  <video
+    controls
+    playsInline
+    preload="metadata"
+    width="1920"
+    height="1080"
+    className="w-full rounded-md border border-border"
+    src="https://media.andreysidorov.com/2026/react-x11-components-demo.mp4"
+  />
+  <figcaption className="mt-2 text-sm text-muted-foreground text-center font-mono">
+    Every @react-x11/components component in one native macOS window, all running live: a million-row table, a 3D flight over Melbourne, a SIGGRAPH paper as a PDF, an HTML magazine and more.
+  </figcaption>
+</figure>
+
+<figure className="my-8">
+  <video
+    controls
+    playsInline
+    preload="metadata"
+    className="mx-auto w-full max-w-md rounded-md border border-border"
+    src="https://media.andreysidorov.com/2026/react-x11-agent-chat.mp4"
+  />
+  <figcaption className="mt-2 text-sm text-muted-foreground text-center font-mono">
+    AgentChat driving a real Claude Code session and answering with UI it builds as it goes. The figures are real; the model’s waits play at 4×.
+  </figcaption>
+</figure>
+
+### Making it fast
+
+Performance is a feature, and once you've used an app at 120 fps, 10 fps
+feels broken. It doesn't come on its own, though: you build it, measure it
+and defend it one PR at a time. The number I care about is perceived latency,
+measured from the input rather than from the work. Every click or key gets a
+visible answer on the event that started it.
+
+Looking back over a year of performance PRs, hardly any of the big wins came
+from making a function faster. Almost every one was a refusal, and game
+developers have known these rules for decades.
+
+**1. Don't do work that will be discarded.** A UI only has to be eventually
+consistent: only the newest state is worth drawing. React already throws
+away renders that never commit, and the renderer drops the rest on top of
+that:
+
+- The terminal emulator went from one repaint claim per scrolled line to one
+  per parsed batch: 336,000 claims for a large `cat` became fewer than 600
+  ([components#70](https://github.com/sidorares/react-x11-components/pull/70)).
+- A pane running in its own process used to receive every rect of a window
+  drag, in order, so its final size arrived up to 2.5 seconds after the mouse
+  stopped. Now only the newest rect is in flight, and it catches up in 39 ms
+  ([#876](https://github.com/sidorares/react-x11/pull/876)).
+- Rows that fly past in one frame of a fast fling are never mounted: 1,250
+  mounted rows became 151, and 16 fps became 39 ([components#130](https://github.com/sidorares/react-x11-components/pull/130)).
+
+The same goes for repainting. Damage is a list of up to four rectangles, not
+one box around everything that changed, so a ticker in one corner and a
+status line in the opposite one don't repaint the whole window between them.
+
+**2. Cheat.** Set budgets, and simplify when you're over them. On macOS a
+`cat` flood took 3.5 seconds, four times longer than over XQuartz on the same
+machine, because nothing stopped it painting every refresh: it spent 60% of
+its time drawing instead of parsing. The fix is a token bucket that prices
+each frame in CPU time ([#497](https://github.com/sidorares/react-x11/pull/497)): a window earns credit at a fraction
+of wall time, and a frame that would put it in debt waits. With
+`<window frameRate="adaptive">`, a window that used to repaint at 120 fps
+paints 36, and the work behind it gets all its time back, at about a third of
+the CPU. Clicks and keys are never held, and cheap frames never wait, so a
+scroll still runs at 120 Hz.
+
+The other half of a budget is what to drop when you're over it, and the rule
+is the one browsers use: fast while moving, sharp once still. The graph view
+zooms the picture it already drew and rebuilds it 120 ms after the wheel
+stops ([components#128](https://github.com/sidorares/react-x11-components/pull/128)). The map drops detail rung by rung to fit a
+12 ms frame and draws at full quality once the camera has been still for
+140 ms ([components#100](https://github.com/sidorares/react-x11-components/pull/100)). Live window resize skips the expensive
+layout measurements until you let go ([#441](https://github.com/sidorares/react-x11/pull/441)).
+
+**3. Use the platform.** "Copy this area" beats repainting it pixel by pixel.
+A scroll is one `CopyArea` inside the back buffer plus the strip that scrolled
+in: 44 requests a wheel notch instead of 89, and a pixel test checks that the
+result is byte-identical to a full repaint. Glyphs are uploaded to the X
+server once, and after that a kerned word costs 52 bytes on the wire and a
+60-character line about 70. Mounting a window with forty rows is about 110
+requests and 4.2 KB, because the wire carries drawing, not pixels.
+
+**4. Don't render what nobody sees.** Tables and trees build only the rows on
+screen, so a 50,000-row table scrolls like a 50-row one. Each damage rect
+culls whole subtrees that can't reach it. An animation scrolled out of sight
+stops looping: 20 progress bars went from 19% CPU to 0.1% ([#847](https://github.com/sidorares/react-x11/pull/847)).
+A covered or minimised window stops its frame clock entirely, and "frames
+painted for a window nobody can see" is a benchmark gate on macOS, so a
+regression there fails CI.
+
+## What can you build with react-x11
+
+Here is what I have built with it so far, most of it for myself and never
+published:
+
+- **A motorcycle dashboard helper**: a laptop window that streams a bike's dash
+  screen, sends clicks back as touches, and stands in for the bike's
+  controllers on the CAN bus through a USB adapter, so every dash state can be
+  reached on the bench.
+- **A desktop clone of a React Native motorcycle phone app**, talking to the same
+  backend as the phone app.
+- **A Tesla companion for the Mac**: the battery at a glance from the menu bar,
+  plus a window with the map, charging and climate, and sending destinations.
+- **Hush**, a port of the SwiftUI menu-bar
+  [ambient noise app](https://github.com/RahulPrabha/Hush): a tray icon, a
+  popover of restyled sliders and the platform's own symbols, and settings
+  remembered between launches.
+- **Twenty small desktop tools**, built as experiments: a Homebrew manager, a
+  Docker dashboard, a GitHub inbox, Hacker News and RSS readers, a mini HTTP
+  client, a log viewer with live tail, a local ports list, an SSH launcher,
+  clipboard history, a Claude Code session browser, a work logbook that
+  exports to Excel, and more. Each took at most ten minutes of an agent session
+  plus five minutes of polish.
+- **[x11-protocol-visualizer](https://github.com/sidorares/x11-protocol-visualizer)**:
+  a man-in-the-middle X11 proxy with a live view that decodes every request,
+  reply, event and error to the byte.
+- **[@react-x11/workbench](https://github.com/sidorares/react-x11-workbench)**:
+  a Storybook-style workshop for developing and comparing components, for a
+  toolkit with no browser to put an iframe in.
+- **A database client with a built-in AI chat.**
+
+I think most apps for which Electron is a possible choice would work just as
+well, if not better, written with react-x11.
+
+## But why???
+
+Because why not?
+My initial drive was learning the internals of X11 and React, and curiosity about how far I could take it.
+But the more functionality I added, the more kinds of apps I thought react-x11 would be a good fit for. Initially it was "small apps where Electron is too big and low level libraries are too verbose - language switchers, info panels etc". Now it's "pretty much everything, unless it's really, really big OR needs performance that react-x11 cannot give you".
+
+## What's next
+
+Hopefully, seeing others use the library, and improving it based on real-life use cases.
+
+
+## Links
+
+- [react-x11](https://github.com/sidorares/react-x11) ·
+  [documentation](https://sidorares.github.io/react-x11/) ·
+  [playground](https://sidorares.github.io/react-x11/playground) (runs in your
+  browser against a JavaScript X server)
+- [@react-x11/components](https://github.com/sidorares/react-x11-components) ·
+  [@windowkit/agent-chat](https://github.com/windowkit/agent-chat)
+- [node-x11](https://github.com/sidorares/node-x11) ·
+  [ntk](https://github.com/sidorares/ntk) ·
+  [dbus-native](https://github.com/sidorares/dbus-native) ·
+  [@windowkit/appkit](https://github.com/windowkit/appkit) (macOS) ·
+  [@windowkit/win32](https://github.com/windowkit/win32) (Windows) ·
+  [@windowkit/wayland](https://github.com/windowkit/wayland) (Wayland) ·
+  [x11-dri](https://github.com/sidorares/node-x11-dri) (direct GL on X11)
+- Talks: "Making a Desktop UI Toolkit From Scratch", MelbJS, September 2026
+  ([slides and demo app](https://github.com/sidorares/desktop-ui-toolkit-from-scratch));
+  "React without the DOM", React Melbourne, October 2026
+  ([slides](https://sidorares.github.io/react-melbourne-oct-2026/))
+
+## Other rewrites
+
+UI toolkits:
+
+- [GPUI](https://github.com/zed-industries/gpui) (Zed's Rust UI framework, now in its own repo) ·
+  [GPUI Kit](https://github.com/longbridge/gpui-kit) (components for GPUI; 1.0 on
+  [Hacker News](https://news.ycombinator.com/item?id=50890140))
+- [Rune](https://github.com/anomalyco/rune), the Rust UI framework under OpenCode's desktop app ([HN](https://news.ycombinator.com/item?id=50394569))
+- [MyGo](https://github.com/egoist/mygo): desktop apps in Go, with a GPU-drawn native UI or a webview
+- [CPUI](https://github.com/DEEIX-AI/cpui): an immediate-mode Rust UI toolkit drawn entirely on the CPU
+  ([site](https://cpui.io)). Its authors built the
+  [winc](https://github.com/DEEIX-AI/Winc) editor on it
+  ([HN](https://news.ycombinator.com/item?id=50773307)).
+- [BUI](https://github.com/ppmpreetham/BUI): Blender's UI drawing code cut out of Blender as a library, with
+  bindings from Python to React ([site](https://bui.preetham.top/)).
+  [HN: Blender's UI and Runtime: Much Faster Than GPUI](https://news.ycombinator.com/item?id=50389333) ·
+  [HN: its chart library](https://news.ycombinator.com/item?id=50658193) ·
+  [DEV: Why BUI outruns GPUI even on the CPU renderer](https://dev.to/chenyuan20509/blenders-ui-as-a-library-why-bui-outruns-gpui-even-on-the-cpu-renderer-2l1h) ·
+  [Gigazine](https://gigazine.net/gsc_news/en/20261121-bui/) ·
+  [QAtrial, sceptical](https://qatrial.com/developer-open-source/blender-s-ui-and-runtime-much-faster-than-gpui/)
+- Blender's own UI history: [Blender 2.8 design document](https://code.blender.org/2017/10/blender-2-8-design-document/) ·
+  [Tools, toolbar and tool widgets](https://code.blender.org/2018/04/tools-toolbar-and-tool-widgets/) (2018)
+- [Iced](https://github.com/iced-rs/iced) ·
+  [Xilem](https://github.com/linebender/xilem) ·
+  [Slint](https://github.com/slint-ui/slint) ·
+  [Makepad](https://github.com/makepad/makepad) ·
+  [Floem](https://github.com/lapce/floem) ·
+  [Blitz](https://github.com/DioxusLabs/blitz)
+
+Apps ported to a new toolkit:
+
+- **Discord, Project Phoenix** (Nov 2026): Electron and React Native → Rust, with GPUI on desktop.
+  [InfoQ](https://www.infoq.com/news/2026/11/discord-rust-rewrite-gpui-zed/) ·
+  [Heise](https://www.heise.de/en/news/Discord-is-rebuilding-in-Rust-leaving-React-and-Electron-behind-11516113.html) ·
+  [Tom's Hardware on early access](https://www.tomshardware.com/software/applications/discord-rebuilt-using-rust-to-reduce-impact-on-pc-resources-and-gaming-performance-early-access-program-up-to-10x-less-resource-intensive-using-less-ram-and-cpu) ·
+  [the CTO's announcement on HN](https://news.ycombinator.com/item?id=50371421) ·
+  [HN: Discord is ditching Electron](https://news.ycombinator.com/item?id=50378625) ·
+  [HN: Every Windows 11 app should kill Electron](https://news.ycombinator.com/item?id=50403507) ·
+  [a sceptical take on the 290 MB figure](https://dev.to/jamilxt/electron-vs-gpui-what-discords-290-mb-rust-rewrite-can-and-cannot-prove-34b6)
+- **OpenCode v2.6.0** (Dec 2026): Electron and SolidJS → Rune.
+  [Changelog](https://opencode.ai/changelog/v2.6.0#v2.6.0)
+- **Shopify** (Sep 2026): React Native → Swift and Kotlin, five years after calling React Native the future.
+  [Back to native](https://shopify.engineering/back-to-native) ·
+  [InfoQ](https://www.infoq.com/news/2026/09/shopify-drops-react-native/) ·
+  [Simon Willison](https://simonwillison.net/2026/Sep/10/shopify-react-native) ·
+  [The Pragmatic Engineer](https://newsletter.pragmaticengineer.com/p/shopify-native-mobile) ·
+  [2020: React Native is the future of mobile at Shopify](https://shopify.engineering/react-native-future-mobile-shopify)
+- **X** (Nov 2026): web client rebuilt from scratch on Vite, React, Relay and a new component library.
+  [X Engineering](https://blog.x.com/en/engineering/rebuilding-the-global-town-square-from-scratch)
+- **Red Hat** (Apr 2026): a production React UI replaced with zero downtime.
+  [Red Hat Developer](https://developers.redhat.com/articles/2026/04/22/how-we-rewrote-production-ui-without-stopping-it)
+- **GitVolt 2.0** (Dec 2026): rewritten on GPUI.
+  [Show HN](https://news.ycombinator.com/item?id=50771404)
+- Smaller ports to GPUI:
+  [Escribo](https://github.com/rathboma/escribo-app/pull/14) (from Electron) ·
+  [Dray](https://github.com/monorepo-labs/dray/issues/856) (from Tauri and React) ·
+  [WraithGrid](https://github.com/cachewraith/wraithgrid-app/issues/166) (from Electron; closed as not planned)
+- **WhatsApp for Windows**, the other direction: native in 2022, back to a web wrapper in 2025.
+  [2022](https://9to5mac.com/2022/08/16/whatsapp-native-app-for-windows/) ·
+  [2025](https://www.neowin.net/news/whatsapp-for-windows-is-ditching-uwp-for-a-web-app/) ·
+  [Daring Fireball](https://daringfireball.net/2025/11/meta_whatsapp_windows_shitty_web_app)
+- Older: [Airbnb: Sunsetting React Native](https://medium.com/airbnb-engineering/sunsetting-react-native-1868ba28e30a) (2018) ·
+  [Rebuilding Slack on the Desktop](https://slack.engineering/rebuilding-slack-on-the-desktop/) (2019) ·
+  [Zed: rendering UIs at 120 FPS](https://zed.dev/blog/videogame) (2023)
