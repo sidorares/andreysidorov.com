@@ -133,11 +133,11 @@ that, your app might need to:
   react-x11 publishes its tree to
   [AT-SPI2](https://wiki.freedesktop.org/Accessibility/AT-SPI2/) over D-Bus,
   the same interface GTK and Qt apps register through, so Orca reads it like
-  any other app. On Windows the same tree goes to
+  any other app. On macOS the same tree goes to VoiceOver through
+  [NSAccessibility](https://developer.apple.com/documentation/appkit/nsaccessibility),
+  and on Windows to
   [UI Automation](https://learn.microsoft.com/en-us/windows/win32/winauto/entry-uiauto-win32),
-  the Windows accessibility API. The macOS backend has no VoiceOver bridge
-  yet; `role` and `aria-*` already live on the shared node tree, ready for an
-  `NSAccessibility` bridge to read.
+  the Windows accessibility API.
 - **Exchange data with other apps**: the [clipboard](https://sidorares.github.io/react-x11/docs/reference/clipboard) in several
   formats, [drag and drop](https://sidorares.github.io/react-x11/docs/reference/drag-and-drop), and
   [deep links](https://sidorares.github.io/react-x11/docs/reference/uri-schemes) (`myapp://…`) that reach the copy already
