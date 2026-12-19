@@ -1,6 +1,7 @@
 import { hydrateRoot } from "react-dom/client";
 import App from "./App.tsx";
 import { installVideoAnalytics } from "./lib/video-analytics";
+import { preloadContentForRoute } from "./lib/content";
 
 /** Full Tailwind bundle (deferred via index.html link). */
 function findAppStylesheetLink(): HTMLLinkElement | null {
@@ -52,7 +53,11 @@ function whenDeferredStylesReady(): Promise<void> {
 
 function boot() {
   installVideoAnalytics();
-  whenDeferredStylesReady().then(() => {
+  // The prerender loaded this route's MDX before rendering it (scripts/prerender.ts),
+  // so pages like BlogPost took their synchronous branch on the server. Load it here
+  // too, or the client's first render takes the Suspense branch and hydration fails.
+  const content = preloadContentForRoute(window.location.pathname).catch(() => {});
+  Promise.all([whenDeferredStylesReady(), content]).then(() => {
     hydrateRoot(document.getElementById("root")!, <App />);
   });
 }
